@@ -51,9 +51,11 @@ const loadSound=async n=>{
       setTimeout(res,2500);a.src=`sounds/${n}.mp3`;});}
   done++;};
 const VARY={jump_small:.1,jump_big:.07,cookie_hit:.06,gift_hit:.06,loot_found:.04,button_click:.03,ornament:.02};   // random pitch spread per sound
-const ORN_SCALE=[0,2,4,7,9,7,4,2];let ornCombo=0,ornLast=-9;                                                       // ornaments play a rising / falling little melody
-function ornRate(){const now=performance.now()/1000;ornCombo=now-ornLast<1.6?ornCombo+1:0;ornLast=now;
-  return Math.pow(2,ORN_SCALE[ornCombo%ORN_SCALE.length]/12)*(1+R(-.015,.015));}
+const ORN_NOTES=[-3,0,2,4,7,9];let ornIdx=0,ornLast=-9;     // semitones; ornaments wander over these notes instead of a fixed up/down run
+function ornRate(){const now=performance.now()/1000;
+  if(now-ornLast>=1.6)ornIdx=Math.floor(R(1,3));             // after a pause start low-ish
+  else{let n;do{n=Math.max(0,Math.min(ORN_NOTES.length-1,ornIdx+pick([-2,-1,-1,1,1,2,3])));}while(n===ornIdx);ornIdx=n;}   // small random steps, never the same note twice
+  ornLast=now;return Math.pow(2,ORN_NOTES[ornIdx]/12)*(1+R(-.015,.015));}
 function sfx(n,vol=1,vary,rateOverride){
   if(muted)return;const vr=vary??VARY[n]??.05,rate=rateOverride??(1+R(-vr,vr)),v=(VOL[n]??1)*vol*VOL.master*R(.88,1);
   if(SND[n]){const go=()=>{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=SND[n];s.playbackRate.value=rate;
