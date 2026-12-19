@@ -66,7 +66,10 @@ function sfx(n,vol=1,vary,rateOverride){
     if(AC.state==='running')go();else AC.resume().then(go).catch(()=>{});return;}
   const a=AUD[n];if(!a)return;const c=a.cloneNode();c.volume=Math.min(1,v);c.playbackRate=rate;
   c.preservesPitch=c.mozPreservesPitch=c.webkitPreservesPitch=false;c.play().catch(()=>{});}   // pitch must change with speed, or there is no variety
-const unlockAudio=()=>{if(AC.state!=='running')AC.resume();};
+try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}   // iOS 16.4+: play sound even when the silent switch is on
+let audioPrimed=false;
+const unlockAudio=()=>{if(AC.state!=='running')AC.resume();
+  if(!audioPrimed){audioPrimed=true;try{const s=AC.createBufferSource();s.buffer=AC.createBuffer(1,1,22050);s.connect(AC.destination);s.start(0);}catch(e){}}};   // iOS wants a sound started inside the first tap
 ['pointerdown','pointerup','keydown','keyup','touchend'].forEach(ev=>addEventListener(ev,unlockAudio,{passive:true}));
 document.addEventListener('visibilitychange',()=>{document.hidden?AC.suspend():AC.resume();});
 addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat){muted=!muted;}});    // M = mute / unmute
@@ -130,8 +133,9 @@ const ez=u=>1-Math.pow(1-u,3),back=u=>{const c=1.9;return 1+(c+1)*Math.pow(u-1,3
 // ---------- state ----------
 let endT0=0,DT=.016,fadeIn=0,btnDown=false,btnHover=false,mode='splash',scroll=0,orn=0,items,G,O,K,P,sh,press=false,debug=false;
 const CATS=['star','garland','flake','bow'],LOOT=['star','lights','snow','rib'],foundAt=[-9,-9,-9,-9];
+const COOKIES=8;   // surprise cookies per run; each gives a random loot type/variant you do not own yet (up to 3 variants per category)
 function build(){
-  G=[];O=[];K=[];P=[];items=[null,null,null,null];scroll=0;orn=0;
+  G=[];O=[];K=[];P=[];items=[[],[],[],[]];scroll=0;orn=0;
   const names=[...Array(8)].map((_,i)=>'gift_'+(i+1)).concat(['gifts_group1','gifts_group2','gifts_group3']);
   // Place gifts by their visible bounding-box edges, not center-to-center.
   // This keeps a generous, consistent clear gap even when a wide group follows a small gift.
@@ -143,9 +147,8 @@ function build(){
     G.push(g);
     edge+=g.w+R(700,900);
   }
-  const cats=[...CATS.keys()].sort(()=>Math.random()-.5).concat([-1]);
-  cats.forEach((cat,k)=>{const g=G[Math.floor((k+.5)*G.length/5)];g.cookie=true;
-    K.push({x:g.x+190,y:BASE-C.hiH-C.sheepCenter+R(5,30),cat,v:1+Math.floor(R(0,3)),got:false,ph:R(0,6)});});
+  for(let k=0;k<COOKIES;k++){const g=G[Math.floor((k+.5)*G.length/COOKIES)];g.cookie=true;
+    K.push({x:g.x+190,y:BASE-C.hiH-C.sheepCenter+R(5,30),got:false,ph:R(0,6)});}
   G.forEach((g,gi)=>{
     if(!g.cookie)for(let j=-2;j<=2;j++){const p=.5+j*.18,h=C.hiH*4*p*(1-p)+115;
       O.push({x:g.x+j*90,y:BASE-h,n:pick(['b_gold_','b_red_'])+Math.ceil(R(0,4)),got:false});}
@@ -169,8 +172,13 @@ function crash(g){sfx('gift_hit');sh.mode='crash';sh.g=g;sh.t=0;sh.h0=sh.h;sh.bu
   sh.x=Math.max(C.minX+C.rebound,sh.x);sh.x1=sh.x;
   const w1=I.jumpwrong_1.width*C.sheep,w2=I.jumpwrong_2.width*C.sheep;
   sh.x2=sh.x1-C.rebound;}
-function collect(k){k.got=true;sfx('cookie_hit');if(k.cat>=0)setTimeout(()=>sfx('loot_found'),260);else sfx('ornament',1,undefined,ornRate());if(k.cat>=0)foundAt[k.cat]=time;
-  if(k.cat>=0)items[k.cat]=k.v;else orn+=3;
+function ensureLoot(){   // safety net: anything still missing at the tree is handed over, so every category is always represented
+  [0,1,2,3].filter(c=>!items[c].length).forEach((c,i)=>{items[c].push(1+Math.floor(R(0,3)));foundAt[c]=time+.4*i;setTimeout(()=>sfx('loot_found'),500+400*i);});}
+function collect(k){k.got=true;sfx('cookie_hit');
+  const free=[];for(let c=0;c<4;c++)for(let v=1;v<=3;v++)if(!items[c].includes(v))free.push([c,v]);
+  const need=[0,1,2,3].filter(c=>!items[c].length),pool=need.length?free.filter(([c])=>need.includes(c)):free;   // categories you do not have yet come first
+  if(pool.length){const[c,v]=pick(pool);items[c].push(v);foundAt[c]=time;setTimeout(()=>sfx('loot_found'),260);}
+  else{orn+=3;sfx('ornament',1,undefined,ornRate());}
   for(let i=0;i<24;i++)P.push({x:k.x-scroll,y:k.y,vx:R(-300,300),vy:R(-400,100),l:1,c:pick(['#ffb347','#ffd86b','#e03a3a','#fff'])});}
 function update(dt){
   time+=dt;
@@ -221,7 +229,7 @@ function update(dt){
     const cy=SHEEP_BASE-sh.h-C.sheepCenter;
     for(const o of O)if(!o.got&&Math.hypot(o.x-scroll-sh.x,o.y-cy)<(sh.rec?200:90)){o.got=true;orn++;sfx('ornament',1,undefined,ornRate());}
   }
-  if(scroll>=C.total&&mode==='play'){scroll=C.total;mode='end';endT0=time;sh.mode='run';sh.h=0;}
+  if(scroll>=C.total&&mode==='play'){scroll=C.total;mode='end';endT0=time;ensureLoot();sh.mode='run';sh.h=0;}
 }
 // ---------- drawing ----------
 function img(n,x,y,s,rot=0){const i=I[n],w=i.width*s,h=i.height*s;
@@ -342,7 +350,7 @@ function glints(list,ox,oy){
 
 const SB={s:.82,x:1180,y:26,tx:50,ty:40,tw:496,th:26};   // status bar: scale, position, inner track (image px)
 function plate(x,y,i){
-  const found=!!items[i],age=time-foundAt[i];
+  const found=items[i].length>0,age=time-foundAt[i];
   const pop=found&&age<.5?1+.28*Math.sin(Math.PI*age/.5)*(1-age/.5):1;
   const im=I['loot_'+LOOT[i]+'_'+(found?1:0)];
   if(!im||!im.naturalWidth)return;
@@ -355,7 +363,7 @@ function plate(x,y,i){
   ctx.save();ctx.fillStyle='#fff';ctx.font='700 25px Arial, sans-serif';
   ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.shadowColor='rgba(60,40,110,.45)';ctx.shadowBlur=5;
-  ctx.fillText(items[i]||0,x+w/2,badgeY+h+19);ctx.restore();
+  ctx.fillText(items[i].length,x+w/2,badgeY+h+19);ctx.restore();
 }
 function magicBar(pr){const k=SB.s;magicFill(SB.x+SB.tx*k,SB.y+SB.ty*k,SB.tw*k,SB.th*k,pr);}
 function magicFill(x0,y0,tw,th,pr){   // shared by the status bar and the preloader
@@ -494,6 +502,81 @@ function gameSnow(near){
   }
   ctx.restore();
 }
+// ---------- final scene: choose decorations, then take the photo ----------
+const FIN_ROWS=[{k:'star',cat:0,label:'Topper'},{k:'light',cat:1,label:'Garland'},{k:'fire',cat:2,label:'Fireworks'},{k:'gift',cat:3,label:'Gifts'}];
+const FIN_CHECKS=[{key:'snow',label:'Snowflakes',x:220,lx:290},{key:'greet',label:'Greeting',x:584,lx:662},{key:'iris',label:'Iriska',x:1080,lx:1148}];
+const FL={header:{x:125,y:42},labelX:165,rowCY:[372,505,635,765],colCX:[455,605,752],cancelCX:880,cancelDY:-5,chkCY:972,
+  card:{x:1043,y:80,s:792/1200},border:{x:1020,y:57,cutY:420,cut:15},    // border is 838x853: a 15px band is cut out so the opening is square (792x792)
+  photo:{cx:1438,cy:942},sound:{cx:1677,cy:972},info:{cx:1802,cy:972},color:'#3346b1',font:46};
+const FIN_LAYERS=['fc_base','fire','gift','light','star','fc_snow','fc_iris','fc_hny'];   // bottom to top
+const FIN_NAMES=['fin_header','fin_border','fin_btn_cancel','fin_checkbox_0','fin_checkbox_1','fin_sound_0','fin_sound_1','fin_info','fin_photo_0','fin_photo_1','fc_base','fc_snow','fc_iris','fc_hny',
+  ...['star','light','fire','gift'].flatMap(k=>[1,2,3].flatMap(i=>['fc_'+k+i,'fin_btn_'+k+i+'_0','fin_btn_'+k+i+'_1']))];
+const INFO_TEXT={title:'About this card',lines:[   // <- edit freely
+  'Iriska and the Christmas Tree is a small holiday game.',
+  'Idea, art and game design: [author name].',
+  'It is built as an HTML5 canvas game: the sheep hops and jumps, you collect ornaments and surprise cookies, then decorate the tree and make your own card.',
+  'Happy New Year!']};
+const F={};let finState=0,fin={sel:[null,null,null,null],chk:{snow:false,greet:false,iris:true},info:false,photoDown:false},cardCv=null,resMsg='';
+function loadFinal(){if(finState)return;finState=1;      // loaded in the background once the game has started
+  Promise.all([['fin_back','jpg'],...FIN_NAMES.map(n=>[n,'png'])].map(async([n,e])=>{F[n]=await loadImg(`img/${n}.${e}`,true);})).then(()=>{finState=2;});}
+function goDecorate(){btnDown=false;btnHover=false;cv.style.cursor='';mode='final';fadeIn=.5;loadFinal();
+  fin={sel:[null,null,null,null],chk:{snow:false,greet:false,iris:true},info:false,photoDown:false};}
+function cardLayers(g){       // layers are 1200x1200 and already aligned, so every one is drawn at 0,0
+  for(const L of FIN_LAYERS){const row=FIN_ROWS.findIndex(r=>r.k===L);
+    const n=row>=0?(fin.sel[row]?`fc_${L}${fin.sel[row]}`:null):L;
+    if(!n||(n==='fc_snow'&&!fin.chk.snow)||(n==='fc_iris'&&!fin.chk.iris)||(n==='fc_hny'&&!fin.chk.greet))continue;
+    const im=F[n];if(im&&im.naturalWidth)g.drawImage(im,0,0);}}
+function finItems(){      // every clickable element: image, centre and what it does (also used for hit testing)
+  const L=[];
+  FIN_ROWS.forEach((row,ri)=>{const cy=FL.rowCY[ri],vs=[...items[row.cat]].sort((a,b)=>a-b);
+    vs.forEach((v,i)=>L.push({img:`fin_btn_${row.k}${v}_${fin.sel[ri]===v?1:0}`,cx:FL.colCX[3-vs.length+i],cy,act:()=>{fin.sel[ri]=v;}}));   // found types sit on the right, next to the cancel button
+    if(vs.length)L.push({img:'fin_btn_cancel',cx:FL.cancelCX,cy:cy+FL.cancelDY,act:()=>{fin.sel[ri]=null;}});});
+  FIN_CHECKS.forEach(c=>L.push({img:'fin_checkbox_'+(fin.chk[c.key]?1:0),cx:c.x,cy:FL.chkCY,label:c,act:()=>{fin.chk[c.key]=!fin.chk[c.key];}}));
+  L.push({img:'fin_sound_'+(muted?0:1),cx:FL.sound.cx,cy:FL.sound.cy,act:()=>{muted=!muted;}});
+  L.push({img:'fin_info',cx:FL.info.cx,cy:FL.info.cy,act:()=>{fin.info=!fin.info;}});
+  L.push({img:'fin_photo_'+(fin.photoDown?1:0),cx:FL.photo.cx,cy:FL.photo.cy,photo:true});
+  return L;}
+function hitRect(it){if(it.rect)return it.rect;const im=F[it.img],w=im?im.width:0,h=im?im.height:0;
+  return{x:it.cx-w/2,y:it.cy-h/2,w:w+(it.label?it.label.lx-(it.cx+w/2)+it.label.label.length*22:0),h};}
+function drawFinal(){
+  if(finState<2){ctx.fillStyle='#b9c9f2';ctx.fillRect(0,0,W,H);text('Loading...',560,60);return;}
+  const at=(n,cx,cy)=>{const im=F[n];if(im&&im.naturalWidth)ctx.drawImage(im,Math.round(cx-im.width/2),Math.round(cy-im.height/2));};
+  if(F.fin_back)ctx.drawImage(F.fin_back,0,0,W,H);
+  if(F.fin_header)ctx.drawImage(F.fin_header,FL.header.x,FL.header.y);
+  ctx.fillStyle=FL.color;ctx.font='400 '+FL.font+'px '+FONT;ctx.textBaseline='middle';ctx.textAlign='left';
+  FIN_ROWS.forEach((row,ri)=>{ctx.globalAlpha=items[row.cat].length?1:.45;ctx.fillText(row.label,FL.labelX,FL.rowCY[ri]);});ctx.globalAlpha=1;
+  FIN_CHECKS.forEach(c=>ctx.fillText(c.label,c.lx,FL.chkCY));
+  const cd=FL.card;ctx.save();ctx.beginPath();ctx.rect(cd.x,cd.y,1200*cd.s,1200*cd.s);ctx.clip();ctx.translate(cd.x,cd.y);ctx.scale(cd.s,cd.s);cardLayers(ctx);ctx.restore();
+  if(fin.info){const x=cd.x+30,y=cd.y+30,w=1200*cd.s-60,h=1200*cd.s-60;      // the info panel covers the card
+    ctx.fillStyle='rgba(232,240,255,.94)';ctx.strokeStyle='rgba(120,140,230,.8)';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(x,y,w,h,28);ctx.fill();ctx.stroke();
+    ctx.fillStyle=FL.color;ctx.textAlign='center';ctx.font='400 56px '+FONT;ctx.fillText(INFO_TEXT.title,x+w/2,y+70);
+    ctx.font='700 26px Arial, sans-serif';let yy=y+140;
+    for(const p of INFO_TEXT.lines){for(const l of wrapText(p,w-80)){ctx.fillText(l,x+w/2,yy);yy+=36;}yy+=14;}}
+  const b=F.fin_border,B=FL.border;if(b){const h2=b.height-B.cutY-B.cut;
+    ctx.drawImage(b,0,0,b.width,B.cutY,B.x,B.y,b.width,B.cutY);ctx.drawImage(b,0,B.cutY+B.cut,b.width,h2,B.x,B.y+B.cutY,b.width,h2);}
+  for(const it of finItems())at(it.img,it.cx,it.cy);
+}
+// ---- result screen (placeholder layout): the card, Download / Share / Play again ----
+function makeCard(){const c=document.createElement('canvas');c.width=c.height=1200;cardLayers(c.getContext('2d'));cardCv=c;resMsg='';}
+function downloadCard(){try{cardCv.toBlob(b=>{if(!b){resMsg='Could not create the image.';return;}const a=document.createElement('a');a.href=URL.createObjectURL(b);
+  a.download='iriska-christmas-card.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);});}
+  catch(e){resMsg='Saving works when the game is opened from a web server.';}}
+function shareCard(){try{cardCv.toBlob(async b=>{const f=new File([b],'iriska-card.png',{type:'image/png'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'Happy New Year!'});else downloadCard();}catch(e){}});}
+  catch(e){resMsg='Sharing works when the game is opened from a web server.';}}
+const resItems=()=>[{label:'Download',act:downloadCard},{label:'Share',act:shareCard},{label:'Back',act:()=>{mode='final';}},{label:'Play again',act:()=>startPlay()}]
+  .map((o,i)=>({...o,rect:{x:1090,y:230+i*150,w:600,h:116}}));
+function drawResult(){
+  if(F.fin_back)ctx.drawImage(F.fin_back,0,0,W,H);else{ctx.fillStyle='#b9c9f2';ctx.fillRect(0,0,W,H);}
+  if(cardCv){ctx.save();ctx.shadowColor='rgba(60,70,160,.35)';ctx.shadowBlur=30;ctx.drawImage(cardCv,150,120,840,840);ctx.restore();}
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=FL.color;ctx.font='400 72px '+FONT;ctx.fillText('Your card is ready!',1390,130);
+  for(const it of resItems()){const r=it.rect,g=ctx.createLinearGradient(0,r.y,0,r.y+r.h);g.addColorStop(0,'#ffb347');g.addColorStop(1,'#f27a1a');
+    ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(r.x,r.y,r.w,r.h,58);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=4;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font='400 56px '+FONT;ctx.fillText(it.label,r.x+r.w/2,r.y+r.h/2+2);}
+  if(resMsg){ctx.fillStyle=FL.color;ctx.font='700 24px Arial, sans-serif';ctx.fillText(resMsg,1390,880);}
+}
+function finHit(p){if(mode==='final'&&finState<2)return null;const list=mode==='final'?finItems():mode==='result'?resItems():[];
+  for(let i=list.length-1;i>=0;i--){const r=hitRect(list[i]);if(p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h)return list[i];}return null;}
 // ---------- final message: card, glowing title, text and the "Decorate it!" button ----------
 const END={scale:.75,delay:.9,cardX:(W-1159)/2-30,cardY:80,cardW:1159,cardH:513,
   btnCX:579,btnCY:473,titleY:194,titleW:456,titleSp:.06,bodyY:316,bodyLH:38,bodyW:730,color:'#33448c'};
@@ -522,7 +605,6 @@ function drawEnd(){
   if(b&&b.naturalWidth)ctx.drawImage(b,END.btnCX-BTN.w/2,END.btnCY-BTN.h/2,BTN.w,BTN.h);
   ctx.restore();
 }
-function goDecorate(){btnDown=false;btnHover=false;cv.style.cursor='';mode='decorate';fadeIn=.5;}
 function curBtn(){if(mode==='splash')return BTN;if(mode==='end'&&endAge()>END.delay+.5)return endBtnRect();return null;}
 function btnAction(){if(mode==='splash')startPlay();else if(mode==='end')goDecorate();}
 // ---------- splash screen: background, falling snow, Play button ----------
@@ -547,13 +629,13 @@ function drawSplash(){
   if(b&&b.naturalWidth){const k=1,cx=BTN.x+BTN.w/2,cy=BTN.y+BTN.h/2;
     ctx.save();ctx.translate(cx,cy);ctx.scale(k,k);ctx.drawImage(b,-BTN.w/2,-BTN.h/2,BTN.w,BTN.h);ctx.restore();}
 }
-function startPlay(){btnDown=false;btnHover=false;cv.style.cursor='';build();mode='ready';press=false;fadeIn=.7;}
+function startPlay(){loadFinal();btnDown=false;btnHover=false;cv.style.cursor='';build();mode='ready';press=false;fadeIn=.7;}
 function toCv(e){const r=cv.getBoundingClientRect(),s=Math.min(r.width/W,r.height/H);
   return{x:(e.clientX-r.left-(r.width-W*s)/2)/s,y:(e.clientY-r.top-(r.height-H*s)/2)/s};}
 const onBtn=p=>{const b=curBtn();return !!b&&p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;};
 function draw(){
   if(mode==='splash'){drawSplash();return;}
-  drawGame();
+  if(mode==='final')drawFinal();else if(mode==='result')drawResult();else drawGame();
   if(fadeIn>0){ctx.save();ctx.globalAlpha=Math.min(1,fadeIn/.7);ctx.fillStyle='#f1eeff';ctx.fillRect(0,0,W,H);ctx.restore();fadeIn-=DT;}
 }
 // ---------- loop & input ----------
@@ -562,15 +644,22 @@ function act(){
   if(mode==='ready'){mode='play';press=true;return;}   // the first press starts the run and jumps
   if(mode==='title'){mode='play';press=false;return;}
   if(mode==='end')return;
-  if(mode==='decorate'){startPlay();return;}
+  if(mode==='decorate'||mode==='final'||mode==='result')return;
   press=true;}
 addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();if(!e.repeat)act();}
   if(e.code==='KeyD')debug=!debug;});
-cv.addEventListener('pointerdown',e=>{if(mode!=='splash'&&onIcon(toCv(e))){muted=!muted;return;}act();});
+cv.addEventListener('pointerdown',e=>{if(mode!=='splash'&&mode!=='final'&&mode!=='result'&&onIcon(toCv(e))){muted=!muted;return;}act();});
 cv.addEventListener('pointerdown',e=>{if((mode==='splash'||mode==='end')&&onBtn(toCv(e))){btnDown=true;sfx('button_click');}});
 cv.addEventListener('pointermove',e=>{if(mode!=='splash'&&mode!=='end')return;btnHover=onBtn(toCv(e));cv.style.cursor=btnHover?'pointer':'';});
 cv.addEventListener('pointerup',e=>{if((mode==='splash'||mode==='end')&&btnDown){const ok=onBtn(toCv(e));btnDown=false;if(ok)btnAction();}});
-cv.addEventListener('pointercancel',()=>{btnDown=false;});
+cv.addEventListener('pointercancel',()=>{btnDown=false;fin.photoDown=false;});
+cv.addEventListener('pointerdown',e=>{if(mode!=='final'&&mode!=='result')return;const p=toCv(e);
+  if(mode==='final'&&fin.info&&p.x>=FL.card.x&&p.x<=FL.card.x+792&&p.y>=FL.card.y&&p.y<=FL.card.y+792&&!finHit(p)){fin.info=false;return;}
+  const it=finHit(p);if(!it)return;sfx('button_click');if(it.photo)fin.photoDown=true;else it.act();});
+cv.addEventListener('pointerup',e=>{if(mode==='final'&&fin.photoDown){fin.photoDown=false;const it=finHit(toCv(e));
+  if(it&&it.photo){makeCard();mode='result';fadeIn=.4;}}});
+cv.addEventListener('pointermove',e=>{if(mode==='final'||mode==='result')cv.style.cursor=finHit(toCv(e))?'pointer':'';});
+
 cv.addEventListener('pointerleave',()=>{btnDown=false;btnHover=false;});
 addEventListener('keydown',e=>{if((mode==='splash'||(mode==='end'&&curBtn()))&&(e.code==='Space'||e.code==='Enter')&&!e.repeat){e.preventDefault();btnDown=true;sfx('button_click');}});
 addEventListener('keyup',e=>{if((mode==='splash'||mode==='end')&&btnDown&&(e.code==='Space'||e.code==='Enter')){btnDown=false;btnAction();}});
