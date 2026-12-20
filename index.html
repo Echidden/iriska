@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Iriska and the Bare Tree</title>
+<title>Ириска: зимняя история</title>
 <meta name="claude:search" content="A short Christmas runner game. A fiery little sheep hops along a snowy road, jumps over gifts with the spacebar or a tap, smashes gingerbread cookies and collects baubles for a bare tree. Pastel winter look, similar to an endless runner.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -113,8 +113,8 @@ function preDraw(t){
     magicFill(bx+tr.x*k,by+tr.y*k,tr.w*k,tr.h*k,pdisp);
     if(fontsReady){ctx.save();ctx.fillStyle='#fff';ctx.font='700 34px '+FONT;ctx.textAlign='left';ctx.textBaseline='middle';
     ctx.shadowColor='rgba(60,40,110,.45)';ctx.shadowBlur=5;
-    const lw=ctx.measureText('Loading...').width;
-    ctx.fillText('Loading'+'.'.repeat(Math.floor(time*2.5)%4),DW/2-lw/2,by+PP.height*k+42);ctx.restore();}
+    const lw=ctx.measureText('Загрузка...').width;
+    ctx.fillText('Загрузка'+'.'.repeat(Math.floor(time*2.5)%4),DW/2-lw/2,by+PP.height*k+42);ctx.restore();}
   }
   ctx.restore();   // end of the OX translate
 }
@@ -501,8 +501,8 @@ function drawFsBtn(){if(!fsCan())return;const fs=inFs(),im=I[fs?'fs_exit':'fs_en
   ctx.stroke();ctx.restore();}
 // ---------- speech bubble (start hint and the "jump higher" hint) ----------
 const SPEECH={s:.95,tipX:109,tipY:413,cx:295,cy:218,wrap:350,title:46,lh:52,sub:24,gap:14,color:'#7b385e'};
-const MSG={start:{t:"Let's get the decorations together!",s:TOUCH?'Tap to start & jump':'Press Space to start & jump'},
-  oops:{t:'Ooops! Seems like I need to jump much higher...',s:TOUCH?'Tap to jump':'Press Space to jump'}};
+const MSG={start:{t:"Давайте скорее соберем украшения!",s:TOUCH?'Тап: старт & прыжок':'Пробел: старт & прыжок'},
+  oops:{t:'Ой! Кажется, мне стоило прыгнуть повыше...',s:TOUCH?'Тап по экрану для прыжка':'Нажмите пробел для прыжка'}};
 const SPB={key:null,a:0,t0:0};
 function wrapText(str,maxW){const out=[];let cur='';for(const w of str.split(' ')){const test=cur?cur+' '+w:w;
   if(ctx.measureText(test).width>maxW&&cur){out.push(cur);cur=w;}else cur=test;}out.push(cur);return out;}
@@ -544,19 +544,19 @@ function gameSnow(near){
   ctx.restore();
 }
 // ---------- final scene: choose decorations, then take the photo ----------
-const FIN_ROWS=[{k:'star',cat:0,label:'Topper'},{k:'light',cat:1,label:'Garland'},{k:'fire',cat:2,label:'Fireworks'},{k:'gift',cat:3,label:'Gifts'}];
-const FIN_CHECKS=[{key:'snow',label:'Snowflakes',x:220,lx:290},{key:'greet',label:'Greeting',x:584,lx:662},{key:'iris',label:'Iriska',x:1080,lx:1148}];
+const FIN_ROWS=[{k:'star',cat:0,label:'Макушка'},{k:'light',cat:1,label:'Гирлянда'},{k:'fire',cat:2,label:'Фейерверк'},{k:'gift',cat:3,label:'Gifts'}];
+const FIN_CHECKS=[{key:'snow',label:'Снежинки',x:220,lx:290},{key:'greet',label:'Поздравление',x:584,lx:662},{key:'iris',label:'Ириска',x:1080,lx:1148}];
 const FL={header:{x:125,y:42},labelX:165,rowCY:[372,505,635,765],colCX:[455,605,752],cancelCX:880,cancelDY:-5,chkCY:972,
   card:{x:1043,y:80,s:792/1200},border:{x:1020,y:57,cutY:420,cut:15},    // border is 838x853: a 15px band is cut out so the opening is square (792x792)
   photo:{cx:1438,cy:942},sound:{cx:1677,cy:972},info:{cx:1802,cy:972},color:'#3346b1',font:46};
 const FIN_LAYERS=['fc_base','star','light','gift','fire','fc_snow','fc_hny','fc_iris'];   // bottom to top: base, topper, garland, gifts, fireworks, snowflakes, greeting, Iriska
 const FIN_NAMES=['result_frame','result_download','result_share','result_repeat','result_iris','fin_header','fin_border','fin_btn_cancel','fin_checkbox_0','fin_checkbox_1','fin_sound_0','fin_sound_1','fin_info','fin_photo_0','fin_photo_1','fc_base','fc_snow','fc_iris','fc_hny',
   ...['star','light','fire','gift'].flatMap(k=>[1,2,3].flatMap(i=>['fc_'+k+i,'fin_btn_'+k+i+'_0','fin_btn_'+k+i+'_1']))];
-const INFO_TEXT={title:'About this card',lines:[   // <- edit freely
-  'Iriska and the Christmas Tree is a small holiday game.',
-  'Idea, art and game design: [author name].',
-  'It is built as an HTML5 canvas game: the sheep hops and jumps, you collect ornaments and surprise cookies, then decorate the tree and make your own card.',
-  'Happy New Year!']};
+const INFO_TEXT={title:'Об игре',lines:[   // <- edit freely
+  'Зимняя история Ириски – это маленькая праздничная игра, конструктор открыток.',
+  'Огненная овечка Ириска, обнаружив, что дедушка Мороз рассыпал подарки и игрушки по дороге, отправляется исправлять ситуацию, чтобы все-таки украсить новогоднюю елку...',  
+  'Автор игры – Ю.Б. Миронова, руководитель образовательной программы Веб-дизайн в КДДИ РГХПУ им. С.Г. Строганова.',
+  'Пусть 2027 год будет легким и принесет много радости!']};
 const F={};let finState=0,fin={sel:[null,null,null,null],chk:{snow:false,greet:false,iris:true},info:false,photoDown:false},cardCv=null,cardArt=null,resMsg='',resT0=0;
 function loadFinal(){if(finState)return;finState=1;      // loaded in the background once the game has started
   Promise.all([['fin_back','jpg'],...FIN_NAMES.map(n=>[n,'png'])].map(async([n,e])=>{F[n]=await loadImg(`img/${n}.${e}`,true);})).then(()=>{finState=2;});}
@@ -600,22 +600,22 @@ function drawFinal(){
 // ---- final-final screen: floating frame with the card, Download / Share / Repeat, Iriska with a wish ----
 const RS={frame:{x:316,y:134},ap:{x:41,y:34,w:557,h:566},                      // frame position; aperture (transparent window) inside result_frame.png
   btns:[{img:'result_download',cx:1064,cy:209},{img:'result_share',cx:1062,cy:345},{img:'result_repeat',cx:1062,cy:481}],
-  sheep:{cx:1210,bottom:993},bub:{s:.67,tipX:1300,tipY:515,cx:295,cy:218,wrap:250,font:36,color:'#a4202c'},text:['Going to be magnificent','all year long'],textDY:14};
+  sheep:{cx:1210,bottom:993},bub:{s:.67,tipX:1300,tipY:515,cx:295,cy:218,wrap:250,font:36,color:'#a4202c'},text:['Планирую приносить радость','ве-е-е-есь год!'],textDY:14};
 function makeCard(){      // card art 1200x1200: shown inside the frame on screen, and downloaded / shared as is (no frame)
   const art=document.createElement('canvas');art.width=art.height=1200;cardLayers(art.getContext('2d'));cardArt=art;cardCv=art;resMsg='';}
 function showSave(b){const url=URL.createObjectURL(b),ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5vmin;background:rgba(25,35,95,.9);padding:3vmin;box-sizing:border-box;color:#fff;text-align:center;font:700 clamp(18px,4.2vmin,36px)/1.25 Arial,sans-serif';
   const close=()=>{d.remove();URL.revokeObjectURL(url);};
-  d.innerHTML=`<img src="${url}" style="max-width:100%;max-height:70vh;border-radius:14px"><div>${ios?'Press and hold the card, then tap \u201cAdd to Photos\u201d':'Press and hold the card, then choose \u201cDownload image\u201d'}</div>`+
+  d.innerHTML=`<img src="${url}" style="max-width:100%;max-height:70vh;border-radius:14px"><div>${ios?'Нажмите на открытку и удерживайте до открытия меню, выберите \u201cAdd to Photos\u201d':'Нажмите на открытку и удерживайте до открытия меню, выберите \u201cDownload image\u201d'}</div>`+
     `<img src="img/fin_btn_cancel.png" alt="Close" style="position:absolute;top:max(2vmin,env(safe-area-inset-top));right:max(2vmin,env(safe-area-inset-right));width:clamp(30px,8vmin,56px);cursor:pointer">`;
   d.lastChild.onclick=close;d.onclick=e=>{if(e.target===d)close();};document.body.appendChild(d);}
 function downloadCard(){try{cardCv.toBlob(b=>{if(!b){resMsg='Could not create the image.';return;}
   if(TOUCH){showSave(b);return;}      // phones: show the card so it can be saved to the photo gallery
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='iriska-christmas-card.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);});}
-  catch(e){resMsg='Saving works when the game is opened from a web server.';}}
+  catch(e){resMsg='Сохранение открытки при локальном запуске не работает';}}
 function shareCard(){try{cardCv.toBlob(async b=>{const f=new File([b],'iriska-card.png',{type:'image/png'});
   try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'Happy New Year!'});else downloadCard();}catch(e){}});}
-  catch(e){resMsg='Sharing works when the game is opened from a web server.';}}
+  catch(e){resMsg='Поделиться открыткой при локальном запуске не получится';}}
 const resItems=()=>RS.btns.map((b,i)=>({...b,act:i===0?downloadCard:i===1?shareCard:()=>startPlay()}));
 function drawResult(){
   if(F.fin_back)cover(F.fin_back);else{ctx.fillStyle='#b9c9f2';ctx.fillRect(-OX,0,W,H);}
@@ -641,7 +641,7 @@ function finHit(p){if(mode==='final'&&finState<2)return null;const list=mode==='
 // ---------- final message: card, glowing title, text and the "Decorate it!" button ----------
 const END={scale:.75,delay:.9,cardX:(DW-1159)/2-30,cardY:80,cardW:1159,cardH:513,
   btnCX:579,btnCY:473,titleY:194,titleW:456,titleSp:.06,bodyY:316,bodyLH:38,bodyW:730,color:'#33448c'};
-const BODY=['We\u2019ve gathered a whole collection of ornaments,','and now it\u2019s finally time to decorate','our Christmas tree!'];
+const BODY=['Мы собрали отличную коллекцию игрушек,','и теперь самое время украсить нашу елочку','к празднику!'];
 const endAge=()=>time-endT0;
 const endAnchor=()=>({x:END.cardX+END.cardW/2,y:END.cardY+END.btnCY+BTN.h/2});   // bottom-centre of card+button: stays put when scaling
 const endBtnRect=()=>{const a=endAnchor(),k=END.scale,w=BTN.w*k,h=BTN.h*k;
@@ -650,7 +650,7 @@ function spacedW(s,sp){let w=0;for(const c of s)w+=ctx.measureText(c).width+sp;r
 function spaced(s,x,y,sp){let cx=x-spacedW(s,sp)/2;ctx.textAlign='left';for(const c of s){ctx.fillText(c,cx,y);cx+=ctx.measureText(c).width+sp;}}
 function drawEnd(){
   const a=Math.max(0,Math.min(1,(endAge()-END.delay)/.5));if(a<=0)return;
-  const e=back(a),sc=.92+.08*e,oy=(1-e)*30,T='MISSION COMPLETED!';
+  const e=back(a),sc=.92+.08*e,oy=(1-e)*30,T='МИССИЯ ВЫПОЛНЕНА!';
   ctx.save();ctx.globalAlpha=Math.min(1,a*1.6);
   const an=endAnchor();ctx.translate(an.x,an.y+oy);ctx.scale(sc*END.scale,sc*END.scale);ctx.translate(-END.cardW/2,-(END.btnCY+BTN.h/2));
   ctx.drawImage(I.finalcard,0,0);
