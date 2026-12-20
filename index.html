@@ -17,7 +17,7 @@ canvas{position:fixed;inset:0;display:block;width:100vw;height:100vh;height:100d
 <script type="module">
 const A=Object.fromEntries(["jump_0", "jump_1", "jump_2", "jump_3", "jumphigh_1", "jumphigh_2_1", "jumphigh_2_2", "jumphigh_2_3", "jumpbump_1", "jumpbump_2", "jumpbump_3", "jumpwrong_1", "jumpwrong_2", "cookie_base", "cookie_left", "road", "front", "gifts_group1", "gifts_group2", "gifts_group3", "gift_1", "gift_2", "gift_3", "gift_4", "gift_5", "gift_6", "gift_7", "gift_8", "b_gold_1", "b_gold_2", "b_gold_3", "b_gold_4", "b_red_1", "b_red_2", "b_red_3", "b_red_4","statusbar","loot_star_0","loot_star_1","loot_lights_0","loot_lights_1","loot_snow_0","loot_snow_1","loot_rib_0","loot_rib_1","splash","btn_play0","btn_play1","speech","finalcard","btn_decorate0","btn_decorate1","sound_on","sound_mute","back_wide","front_wide","splash_wide","fs_enter","fs_exit"].map(n=>[n,`img/${n}.png`]));
 // ---------- CONFIG (tune here; press D in game for hitboxes) ----------
-const DW=1920,H=1080,MAXW=2400,BASE=815,SHEEP_BASE=BASE+14,ROAD_Y=783,ROAD_W=2168;
+const DW=1920,H=1080,MAXW=2520,BASE=815,SHEEP_BASE=BASE+14,ROAD_Y=783,ROAD_W=2168;
 let W=DW,OX=0;   // W = canvas width (1920..2400 depending on the screen), OX = extra margin on each side; all game content is drawn inside the central 1920 (translate by OX)
 const C={speed:320,total:27000,rebound:90,minX:230,dy:{jumpwrong_2:14},reach:60,back:45,giftDrop:20,homeX:450,sheep:.9,gift:.75,orn:.42,cookie:.55,
   hopT:.62,hopH:46,hiT:1.6,hiH:450,sheepCenter:110};
@@ -28,6 +28,7 @@ function rotCheck(){paused=TOUCH&&innerHeight>innerWidth&&gameLoaded;document.ge
 function fit(){const a=innerWidth/innerHeight;W=Math.round(Math.min(MAXW,Math.max(DW,a*H)));OX=(W-DW)/2;if(cv.width!==W)cv.width=W;if(cv.height!==H)cv.height=H;rotCheck();}
 fit();['resize','orientationchange'].forEach(ev=>addEventListener(ev,fit));['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,fit));
 if(window.visualViewport)visualViewport.addEventListener('resize',fit);
+cv.addEventListener('pointerdown',e=>{if(!gameLoaded||!fsCan()||paused)return;if(onFs(toCv(e))){e.stopImmediatePropagation();toggleFs();}});   // registered first: the button works on all screens
 // ---------- helpers + preloader (runs first, so the loading screen shows while everything else loads) ----------
 let time=0,done=0;
 const R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -138,7 +139,7 @@ const HOUSE_SPOTS=[
 ];
 // Transparent padding below each sprite (in source pixels), so the visible snow bases align.
 const HOUSE_BOTTOM_TRIM=[59,43,46,48,52];
-const HOUSE_SPAN=3900,HOUSE_PARALLAX=.22;
+const HOUSE_SPAN=3900,HOUSE_PARALLAX=.22,HOUSE_ALPHA=1;   // 1 = fully opaque
 await _I;await _snd;await _fonts;
 const ez=u=>1-Math.pow(1-u,3),back=u=>{const c=1.9;return 1+(c+1)*Math.pow(u-1,3)+c*Math.pow(u-1,2)};
 // ---------- state ----------
@@ -314,7 +315,7 @@ function sheepPose(){
   if(debug){ctx.strokeStyle='#0f0';ctx.beginPath();ctx.arc(x,SHEEP_BASE-h-C.sheepCenter,90,0,7);ctx.stroke();}
 }
 function cover(im){const s=Math.max(W/im.width,H/im.height),w=im.width*s,h=im.height*s;ctx.drawImage(im,(W-w)/2-OX,(H-h)/2,w,h);}   // fill the whole screen, crop the excess
-function wide(wi){ctx.drawImage(wi,Math.round((W-wi.width)/2-OX),0,wi.width,H);}                                                    // wide art (2400 px): centred, cropped to the screen
+function wide(wi){if(wi.width<W){cover(wi);return;}ctx.drawImage(wi,Math.round((W-wi.width)/2-OX),0,wi.width,H);}                                                    // wide art (2400 px): centred, cropped to the screen
 function edgeFill(im,stretch){if(!im||!im.naturalWidth)return;ctx.drawImage(im,0,0,DW,H);                                               // fallback until wide art exists
   if(stretch&&OX>0){ctx.drawImage(im,0,0,1,im.height,-OX,0,OX+1,H);ctx.drawImage(im,im.width-1,0,1,im.height,DW-1,0,OX+1,H);}}
 const ok=im=>im&&im.naturalWidth;
@@ -322,15 +323,15 @@ function bg(){if(ok(I.back_wide))wide(I.back_wide);else edgeFill(BG,true);}
 function drawFront(){if(ok(I.front_wide))wide(I.front_wide);else edgeFill(I.front,false);}
 function houses(){
   ctx.save();
-  ctx.globalAlpha=.84;
+  ctx.globalAlpha=HOUSE_ALPHA;
   for(const h of HOUSE_SPOTS){
     const im=HOUSES[h.n];if(!im||!im.naturalWidth)continue;
-    const x0=((h.x-scroll*HOUSE_PARALLAX)%HOUSE_SPAN+HOUSE_SPAN)%HOUSE_SPAN-260;
     const w=im.width*h.s,hh=im.height*h.s;
+    const x=((h.x-scroll*HOUSE_PARALLAX)%HOUSE_SPAN+HOUSE_SPAN)%HOUSE_SPAN-w-OX-40;   // wraps only when the whole house is off-screen
     // Align the visible snowy base, not the transparent bottom edge of each PNG.
     const visibleH=(im.height-HOUSE_BOTTOM_TRIM[h.n])*h.s;
     const baseY=ROAD_Y+34;
-    for(const off of[0,HOUSE_SPAN]){const x=x0+off;if(x<W&&x+w>-OX)ctx.drawImage(im,x,baseY-visibleH,w,hh);}
+    ctx.drawImage(im,x,baseY-visibleH,w,hh);
   }
   ctx.restore();
 }
@@ -443,7 +444,7 @@ function hud(){
   const sb=I.statusbar;
   if(sb&&sb.naturalWidth)ctx.drawImage(sb,SB.x,SB.y,sb.width*SB.s,sb.height*SB.s);
   magicBar(Math.min(scroll/C.total,1));
-  drawSoundIcon();drawFsBtn();
+  drawSoundIcon();
 }
 function text(t,y,s=64,c='#fff'){ctx.textAlign='center';ctx.font='700 '+s+'px '+FONT;ctx.lineWidth=8;ctx.strokeStyle='rgba(60,40,110,.6)';
   ctx.strokeText(t,DW/2,y);ctx.fillStyle=c;ctx.fillText(t,DW/2,y);}
@@ -479,10 +480,18 @@ function drawSoundIcon(){const im=iconImg();if(im&&im.naturalWidth)ctx.drawImage
 const fsSupported=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled),FSB={x:1772,y:28,w:118,h:82};
 const inFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
 const onFs=p=>p.x>=FSB.x&&p.x<=FSB.x+FSB.w&&p.y>=FSB.y&&p.y<=FSB.y+FSB.h;
-async function toggleFs(){const el=document.documentElement;
+const isIOS=/iPhone|iPod/.test(navigator.userAgent);
+const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const fsCan=()=>!standalone&&(fsSupported||isIOS);   // iPhone Safari cannot go fullscreen: the button shows a tip instead
+let fsHint=0;
+function drawFsHint(){if(fsHint<=0)return;fsHint-=DT;const x=DW/2-560,y=170,w=1120,h=210;ctx.save();ctx.globalAlpha=Math.min(1,fsHint*2);
+  ctx.fillStyle='rgba(232,240,255,.96)';ctx.strokeStyle='rgba(120,140,230,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(x,y,w,h,28);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#3346b1';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='700 34px Arial, sans-serif';
+  ['iPhone Safari cannot hide its bars by itself.','Tap Share, then \u201cAdd to Home Screen\u201d,','and open the game from its new icon.'].forEach((l,i)=>ctx.fillText(l,DW/2,y+54+i*50));ctx.restore();}
+async function toggleFs(){if(!fsSupported){fsHint=7;return;}const el=document.documentElement;
   try{if(!inFs()){await (el.requestFullscreen||el.webkitRequestFullscreen).call(el);try{await screen.orientation.lock('landscape');}catch(e){}}
     else{(document.exitFullscreen||document.webkitExitFullscreen).call(document);try{screen.orientation.unlock();}catch(e){}}}catch(e){console.warn('Fullscreen:',e);}}
-function drawFsBtn(){if(!fsSupported)return;const fs=inFs(),im=I[fs?'fs_exit':'fs_enter'];   // fs_enter.png / fs_exit.png replace the drawn placeholder
+function drawFsBtn(){if(!fsCan())return;const fs=inFs(),im=I[fs?'fs_exit':'fs_enter'];   // fs_enter.png / fs_exit.png replace the drawn placeholder
   if(ok(im)){ctx.drawImage(im,FSB.x,FSB.y,FSB.w,FSB.h);return;}
   ctx.save();const g=ctx.createLinearGradient(0,FSB.y,0,FSB.y+FSB.h);g.addColorStop(0,'#a9ccff');g.addColorStop(1,'#7d9cf0');
   ctx.fillStyle=g;ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(FSB.x,FSB.y,FSB.w,FSB.h,24);ctx.fill();ctx.stroke();
@@ -594,8 +603,13 @@ const RS={frame:{x:316,y:134},ap:{x:41,y:34,w:557,h:566},                      /
   sheep:{cx:1210,bottom:993},bub:{s:.67,tipX:1300,tipY:515,cx:295,cy:218,wrap:250,font:36,color:'#a4202c'},text:['Going to be magnificent','all year long'],textDY:14};
 function makeCard(){      // card art 1200x1200: shown inside the frame on screen, and downloaded / shared as is (no frame)
   const art=document.createElement('canvas');art.width=art.height=1200;cardLayers(art.getContext('2d'));cardArt=art;cardCv=art;resMsg='';}
-function downloadCard(){try{cardCv.toBlob(b=>{if(!b){resMsg='Could not create the image.';return;}const a=document.createElement('a');a.href=URL.createObjectURL(b);
-  a.download='iriska-christmas-card.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);});}
+function showSave(b){const url=URL.createObjectURL(b),ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5vmin;background:rgba(25,35,95,.9);padding:3vmin;box-sizing:border-box;color:#fff;text-align:center;font:400 clamp(22px,5vmin,44px)/1.2 "Compotes Citro",Georgia,serif';
+  d.innerHTML=`<img src="${url}" style="max-width:100%;max-height:64vh;border-radius:14px"><div>${ios?'Press and hold the card, then tap \u201cAdd to Photos\u201d':'Press and hold the card, then choose \u201cDownload image\u201d'}</div><button style="font:inherit;padding:.25em 1.4em;border-radius:999px;border:3px solid #fff;background:#f5902c;color:#fff">Close</button>`;
+  d.querySelector('button').onclick=()=>{d.remove();URL.revokeObjectURL(url);};document.body.appendChild(d);}
+function downloadCard(){try{cardCv.toBlob(b=>{if(!b){resMsg='Could not create the image.';return;}
+  if(TOUCH){showSave(b);return;}      // phones: show the card so it can be saved to the photo gallery
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='iriska-christmas-card.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);});}
   catch(e){resMsg='Saving works when the game is opened from a web server.';}}
 function shareCard(){try{cardCv.toBlob(async b=>{const f=new File([b],'iriska-card.png',{type:'image/png'});
   try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'Happy New Year!'});else downloadCard();}catch(e){}});}
@@ -683,7 +697,7 @@ function drawInner(){
   if(mode==='final')drawFinal();else if(mode==='result')drawResult();else drawGame();
   if(fadeIn>0){ctx.save();ctx.globalAlpha=Math.min(1,fadeIn/.7);ctx.fillStyle='#f1eeff';ctx.fillRect(-OX,0,W,H);ctx.restore();fadeIn-=DT;}
 }
-function draw(){ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(OX,0);try{drawInner();}finally{ctx.restore();}}
+function draw(){ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(OX,0);try{drawInner();drawFsBtn();drawFsHint();}finally{ctx.restore();}}   // fullscreen button on every screen
 // ---------- loop & input ----------
 function act(){
   if(mode==='splash')return;
@@ -694,7 +708,7 @@ function act(){
   press=true;}
 addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();if(!e.repeat)act();}
   if(e.code==='KeyD')debug=!debug;});
-cv.addEventListener('pointerdown',e=>{if(mode!=='splash'&&mode!=='final'&&mode!=='result'){const p=toCv(e);if(onIcon(p)){muted=!muted;return;}if(fsSupported&&onFs(p)){toggleFs();return;}}act();});
+cv.addEventListener('pointerdown',e=>{if(mode!=='splash'&&mode!=='final'&&mode!=='result'){const p=toCv(e);if(onIcon(p)){muted=!muted;return;}}act();});
 cv.addEventListener('pointerdown',e=>{if((mode==='splash'||mode==='end')&&onBtn(toCv(e))){btnDown=true;sfx('button_click');}});
 cv.addEventListener('pointermove',e=>{if(mode!=='splash'&&mode!=='end')return;btnHover=onBtn(toCv(e));cv.style.cursor=btnHover?'pointer':'';});
 cv.addEventListener('pointerup',e=>{if((mode==='splash'||mode==='end')&&btnDown){const ok=onBtn(toCv(e));btnDown=false;if(ok)btnAction();}});
