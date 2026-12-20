@@ -220,7 +220,7 @@ function update(dt){
       if(sh.bump>=.85){sh.bump=null;sh.mode='run';sh.h=0;sh.t=T*.8;sh.big=true;sh.pp=undefined;}
     }
     if(sh.u>=1){sh.mode='run';sh.h=0;sh.t=T*.8;sh.big=true;sh.pp=undefined;sh.bump=null;
-      if(sh.rec){sh.inv=1.6;sh.rec=null;}}
+      if(sh.rec){sh.rec=null;}}
   }else if(sh.mode==='crash'){
     sh.t+=dt;const u=Math.min(Math.max((sh.t-.3)/.7,0),1);
     if(sh.t<=.3)sh.h=sh.h0+(66-sh.h0)*Math.min(sh.t/.12,1);
@@ -230,7 +230,7 @@ function update(dt){
     const g=sh.g;startHigh({x0:sh.x,x1:g.x-scroll+g.w/2+110});
   }
   if(sh.mode==='run'||sh.mode==='high'){
-    if(sh.inv<=0&&!sh.rec)for(const g of G){const gx=g.x-scroll;
+    if(!sh.rec)for(const g of G){if(g===sh.g)continue;const gx=g.x-scroll;
       // Snow mounds extend beyond the solid gift body, so group hitboxes are narrower.
       const half=g.w*(g.grp?.27:.42);
       const overlapsX=gx-half<sh.x+C.reach&&gx+half>sh.x-C.back;
@@ -482,7 +482,7 @@ const inFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
 const onFs=p=>p.x>=FSB.x&&p.x<=FSB.x+FSB.w&&p.y>=FSB.y&&p.y<=FSB.y+FSB.h;
 const isIOS=/iPhone|iPod/.test(navigator.userAgent);
 const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
-const fsCan=()=>!standalone&&(fsSupported||isIOS);   // iPhone Safari cannot go fullscreen: the button shows a tip instead
+const fsCan=()=>fsSupported&&!standalone;   // shown only where fullscreen can really work
 let fsHint=0;
 function drawFsHint(){if(fsHint<=0)return;fsHint-=DT;const x=DW/2-560,y=170,w=1120,h=210;ctx.save();ctx.globalAlpha=Math.min(1,fsHint*2);
   ctx.fillStyle='rgba(232,240,255,.96)';ctx.strokeStyle='rgba(120,140,230,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(x,y,w,h,28);ctx.fill();ctx.stroke();
@@ -604,9 +604,11 @@ const RS={frame:{x:316,y:134},ap:{x:41,y:34,w:557,h:566},                      /
 function makeCard(){      // card art 1200x1200: shown inside the frame on screen, and downloaded / shared as is (no frame)
   const art=document.createElement('canvas');art.width=art.height=1200;cardLayers(art.getContext('2d'));cardArt=art;cardCv=art;resMsg='';}
 function showSave(b){const url=URL.createObjectURL(b),ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5vmin;background:rgba(25,35,95,.9);padding:3vmin;box-sizing:border-box;color:#fff;text-align:center;font:400 clamp(22px,5vmin,44px)/1.2 "Compotes Citro",Georgia,serif';
-  d.innerHTML=`<img src="${url}" style="max-width:100%;max-height:64vh;border-radius:14px"><div>${ios?'Press and hold the card, then tap \u201cAdd to Photos\u201d':'Press and hold the card, then choose \u201cDownload image\u201d'}</div><button style="font:inherit;padding:.25em 1.4em;border-radius:999px;border:3px solid #fff;background:#f5902c;color:#fff">Close</button>`;
-  d.querySelector('button').onclick=()=>{d.remove();URL.revokeObjectURL(url);};document.body.appendChild(d);}
+  const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5vmin;background:rgba(25,35,95,.9);padding:3vmin;box-sizing:border-box;color:#fff;text-align:center;font:700 clamp(18px,4.2vmin,36px)/1.25 Arial,sans-serif';
+  const close=()=>{d.remove();URL.revokeObjectURL(url);};
+  d.innerHTML=`<img src="${url}" style="max-width:100%;max-height:70vh;border-radius:14px"><div>${ios?'Press and hold the card, then tap \u201cAdd to Photos\u201d':'Press and hold the card, then choose \u201cDownload image\u201d'}</div>`+
+    `<img src="img/fin_btn_cancel.png" alt="Close" style="position:absolute;top:max(2vmin,env(safe-area-inset-top));right:max(2vmin,env(safe-area-inset-right));width:max(69px,9vmin);cursor:pointer">`;
+  d.lastChild.onclick=close;d.onclick=e=>{if(e.target===d)close();};document.body.appendChild(d);}
 function downloadCard(){try{cardCv.toBlob(b=>{if(!b){resMsg='Could not create the image.';return;}
   if(TOUCH){showSave(b);return;}      // phones: show the card so it can be saved to the photo gallery
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='iriska-christmas-card.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);});}
