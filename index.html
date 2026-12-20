@@ -2,7 +2,8 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Iriska and the Bare Tree</title>
 <meta name="claude:search" content="A short Christmas runner game. A fiery little sheep hops along a snowy road, jumps over gifts with the spacebar or a tap, smashes gingerbread cookies and collects baubles for a bare tree. Pastel winter look, similar to an endless runner.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 @font-face{font-family:"Compotes Citro";src:url(fonts/compotes-citro.otf) format("opentype");font-weight:400}
 @font-face{font-family:"Compotes Citro";src:url(fonts/compotes-citro-bold.otf) format("opentype");font-weight:700}
@@ -10,15 +11,23 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1c3d}}
 :root[data-theme="dark"]{--bg:#1d1c3d}
 html,body{height:100%;margin:0;background:var(--bg);overflow:hidden}
-canvas{display:block;width:100vw;height:100vh;object-fit:contain;touch-action:none;background:var(--bg)}
-</style></head><body><canvas id="c" width="1920" height="1080"></canvas>
+canvas{position:fixed;inset:0;display:block;width:100vw;height:100vh;height:100dvh;object-fit:contain;touch-action:none;background:var(--bg)}
+#rot{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:6vw;box-sizing:border-box;z-index:5;background:rgba(150,185,250,.9);color:#3346b1;font:400 clamp(34px,11vw,96px)/1.15 "Compotes Citro",Georgia,serif}
+</style></head><body><canvas id="c" width="1920" height="1080"></canvas><div id="rot">Please rotate your phone</div>
 <script type="module">
-const A=Object.fromEntries(["jump_0", "jump_1", "jump_2", "jump_3", "jumphigh_1", "jumphigh_2_1", "jumphigh_2_2", "jumphigh_2_3", "jumpbump_1", "jumpbump_2", "jumpbump_3", "jumpwrong_1", "jumpwrong_2", "cookie_base", "cookie_left", "road", "front", "gifts_group1", "gifts_group2", "gifts_group3", "gift_1", "gift_2", "gift_3", "gift_4", "gift_5", "gift_6", "gift_7", "gift_8", "b_gold_1", "b_gold_2", "b_gold_3", "b_gold_4", "b_red_1", "b_red_2", "b_red_3", "b_red_4","statusbar","loot_star_0","loot_star_1","loot_lights_0","loot_lights_1","loot_snow_0","loot_snow_1","loot_rib_0","loot_rib_1","splash","btn_play0","btn_play1","speech","finalcard","btn_decorate0","btn_decorate1","sound_on","sound_mute"].map(n=>[n,`img/${n}.png`]));
+const A=Object.fromEntries(["jump_0", "jump_1", "jump_2", "jump_3", "jumphigh_1", "jumphigh_2_1", "jumphigh_2_2", "jumphigh_2_3", "jumpbump_1", "jumpbump_2", "jumpbump_3", "jumpwrong_1", "jumpwrong_2", "cookie_base", "cookie_left", "road", "front", "gifts_group1", "gifts_group2", "gifts_group3", "gift_1", "gift_2", "gift_3", "gift_4", "gift_5", "gift_6", "gift_7", "gift_8", "b_gold_1", "b_gold_2", "b_gold_3", "b_gold_4", "b_red_1", "b_red_2", "b_red_3", "b_red_4","statusbar","loot_star_0","loot_star_1","loot_lights_0","loot_lights_1","loot_snow_0","loot_snow_1","loot_rib_0","loot_rib_1","splash","btn_play0","btn_play1","speech","finalcard","btn_decorate0","btn_decorate1","sound_on","sound_mute","back_wide","front_wide","splash_wide","fs_enter","fs_exit"].map(n=>[n,`img/${n}.png`]));
 // ---------- CONFIG (tune here; press D in game for hitboxes) ----------
-const W=1920,H=1080,BASE=815,SHEEP_BASE=BASE+14,ROAD_Y=783,ROAD_W=2168;
+const DW=1920,H=1080,MAXW=2400,BASE=815,SHEEP_BASE=BASE+14,ROAD_Y=783,ROAD_W=2168;
+let W=DW,OX=0;   // W = canvas width (1920..2400 depending on the screen), OX = extra margin on each side; all game content is drawn inside the central 1920 (translate by OX)
 const C={speed:320,total:27000,rebound:90,minX:230,dy:{jumpwrong_2:14},reach:60,back:45,giftDrop:20,homeX:450,sheep:.9,gift:.75,orn:.42,cookie:.55,
   hopT:.62,hopH:46,hiT:1.6,hiH:450,sheepCenter:110};
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const TOUCH=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
+let gameLoaded=false,paused=false;
+function rotCheck(){paused=TOUCH&&innerHeight>innerWidth&&gameLoaded;document.getElementById('rot').style.display=paused?'flex':'none';}   // portrait phones: "rotate" message after loading
+function fit(){const a=innerWidth/innerHeight;W=Math.round(Math.min(MAXW,Math.max(DW,a*H)));OX=(W-DW)/2;if(cv.width!==W)cv.width=W;if(cv.height!==H)cv.height=H;rotCheck();}
+fit();['resize','orientationchange'].forEach(ev=>addEventListener(ev,fit));['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,fit));
+if(window.visualViewport)visualViewport.addEventListener('resize',fit);
 // ---------- helpers + preloader (runs first, so the loading screen shows while everything else loads) ----------
 let time=0,done=0;
 const R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -76,15 +85,16 @@ addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat){muted=!muted;}}); 
 const TOTAL_ASSETS=Object.keys(A).length+11+SOUNDS.length;          // sprites + back + fir + 5 houses
 const PRE={sheepS:.85,sheepCY:575,barY:840,barS:1,track:{x:46,y:27,w:617,h:26},sparkRate:10};
 let preOn=true,pdisp=0,pAcc=0,pSparks=[];const pT0=performance.now();let pPrev=pT0;
-const PGL=Array.from({length:28},()=>({x:R(40,W-40),y:R(40,H-120),r:R(3,6.5),phase:R(0,6.28),speed:R(1,2.2)}));
+const PGL=Array.from({length:28},()=>({x:R(-200,DW+200),y:R(40,H-120),r:R(3,6.5),phase:R(0,6.28),speed:R(1,2.2)}));
 function preDraw(t){
   const dt=Math.min((t-pPrev)/1000,.05);pPrev=t;time+=dt;
   pdisp+=(Math.min(1,done/TOTAL_ASSETS)-pdisp)*Math.min(1,dt*5);
   ctx.clearRect(0,0,W,H);
-  if(PB&&PB.naturalWidth)ctx.drawImage(PB,0,0,W,H);
+  ctx.save();ctx.translate(OX,0);
+  if(PB&&PB.naturalWidth)cover(PB);
   glints(PGL,0,0);
   if(PI&&PI.naturalWidth){                              // sleeping sheep: slow breathing around her base, flame sparkles rising
-    const s=PRE.sheepS,w=PI.width*s,h=PI.height*s,bx=W/2,by=PRE.sheepCY+h/2;
+    const s=PRE.sheepS,w=PI.width*s,h=PI.height*s,bx=DW/2,by=PRE.sheepCY+h/2;
     pAcc+=dt*PRE.sparkRate;
     while(pAcc>=1){pAcc--;pSparks.push({x:bx-w/2+R(150,600)*s,y:by-h+R(30,250)*s,age:0,life:R(1.4,2.6),vy:R(35,70),sw:R(6,18),ph:R(0,6.28),sc:R(.5,1)});}
     const br=Math.sin(time*2.1);
@@ -97,14 +107,15 @@ function preDraw(t){
       ctx.restore();}
   }
   if(PP&&PP.naturalWidth){                              // same animated fill as the main status bar
-    const k=PRE.barS,bw=PP.width*k,bx=(W-bw)/2,by=PRE.barY,tr=PRE.track;
+    const k=PRE.barS,bw=PP.width*k,bx=(DW-bw)/2,by=PRE.barY,tr=PRE.track;
     ctx.drawImage(PP,bx,by,bw,PP.height*k);
     magicFill(bx+tr.x*k,by+tr.y*k,tr.w*k,tr.h*k,pdisp);
     if(fontsReady){ctx.save();ctx.fillStyle='#fff';ctx.font='700 34px '+FONT;ctx.textAlign='left';ctx.textBaseline='middle';
     ctx.shadowColor='rgba(60,40,110,.45)';ctx.shadowBlur=5;
     const lw=ctx.measureText('Loading...').width;
-    ctx.fillText('Loading'+'.'.repeat(Math.floor(time*2.5)%4),W/2-lw/2,by+PP.height*k+42);ctx.restore();}
+    ctx.fillText('Loading'+'.'.repeat(Math.floor(time*2.5)%4),DW/2-lw/2,by+PP.height*k+42);ctx.restore();}
   }
+  ctx.restore();   // end of the OX translate
 }
 function preFrame(t){if(!preOn)return;try{preDraw(t);}catch(e){console.error('preloader',e);}requestAnimationFrame(preFrame);}
 requestAnimationFrame(preFrame);
@@ -302,22 +313,28 @@ function sheepPose(){
   ctx.globalAlpha=1;ctx.restore();
   if(debug){ctx.strokeStyle='#0f0';ctx.beginPath();ctx.arc(x,SHEEP_BASE-h-C.sheepCenter,90,0,7);ctx.stroke();}
 }
-function bg(){if(BG.complete&&BG.naturalWidth)ctx.drawImage(BG,0,0,W,H);}
+function cover(im){const s=Math.max(W/im.width,H/im.height),w=im.width*s,h=im.height*s;ctx.drawImage(im,(W-w)/2-OX,(H-h)/2,w,h);}   // fill the whole screen, crop the excess
+function wide(wi){ctx.drawImage(wi,Math.round((W-wi.width)/2-OX),0,wi.width,H);}                                                    // wide art (2400 px): centred, cropped to the screen
+function edgeFill(im,stretch){if(!im||!im.naturalWidth)return;ctx.drawImage(im,0,0,DW,H);                                               // fallback until wide art exists
+  if(stretch&&OX>0){ctx.drawImage(im,0,0,1,im.height,-OX,0,OX+1,H);ctx.drawImage(im,im.width-1,0,1,im.height,DW-1,0,OX+1,H);}}
+const ok=im=>im&&im.naturalWidth;
+function bg(){if(ok(I.back_wide))wide(I.back_wide);else edgeFill(BG,true);}
+function drawFront(){if(ok(I.front_wide))wide(I.front_wide);else edgeFill(I.front,false);}
 function houses(){
   ctx.save();
   ctx.globalAlpha=.84;
   for(const h of HOUSE_SPOTS){
     const im=HOUSES[h.n];if(!im||!im.naturalWidth)continue;
-    const x=((h.x-scroll*HOUSE_PARALLAX)%HOUSE_SPAN+HOUSE_SPAN)%HOUSE_SPAN-260;
+    const x0=((h.x-scroll*HOUSE_PARALLAX)%HOUSE_SPAN+HOUSE_SPAN)%HOUSE_SPAN-260;
     const w=im.width*h.s,hh=im.height*h.s;
     // Align the visible snowy base, not the transparent bottom edge of each PNG.
     const visibleH=(im.height-HOUSE_BOTTOM_TRIM[h.n])*h.s;
     const baseY=ROAD_Y+34;
-    ctx.drawImage(im,x,baseY-visibleH,w,hh);
+    for(const off of[0,HOUSE_SPAN]){const x=x0+off;if(x<W&&x+w>-OX)ctx.drawImage(im,x,baseY-visibleH,w,hh);}
   }
   ctx.restore();
 }
-function road(){const o=scroll%ROAD_W;for(let x=-o;x<W;x+=ROAD_W){ctx.drawImage(I.road,x,ROAD_Y);glints(ROAD_SPARKS,x,ROAD_Y);}}
+function road(){const o=((scroll%ROAD_W)+ROAD_W)%ROAD_W;for(let x=-OX-o;x<W;x+=ROAD_W){ctx.drawImage(I.road,x,ROAD_Y);glints(ROAD_SPARKS,x,ROAD_Y);}}
 // Snow glints, one set per layer. Road glints live in road-image coordinates (they move exactly with the road tiles);
 // foreground glints live on the static foreground. Both are placed on bright snow pixels of their own image.
 function sampleBright(img,n,ok,fallback){
@@ -332,11 +349,11 @@ function sampleBright(img,n,ok,fallback){
 }
 const mk=(p,r)=>({...p,r:R(...r),phase:R(0,Math.PI*2),speed:R(1.2,2.6)});
 const ROAD_SPARKS=sampleBright(I.road,55,(x,y)=>y<150,()=>({x:R(0,ROAD_W),y:R(15,110)})).map(p=>mk(p,[3.5,7]));
-const FRONT_SPARKS=sampleBright(I.front,35,(x,y)=>y>880,()=>({x:R(0,W),y:R(905,1070)})).map(p=>mk(p,[4,8]));
+const FRONT_SPARKS=sampleBright(I.front,35,(x,y)=>y>880,()=>({x:R(0,DW),y:R(905,1070)})).map(p=>mk(p,[4,8]));
 function glints(list,ox,oy){
   ctx.save();ctx.fillStyle='#ffffff';
   for(const p of list){
-    const x=ox+p.x,y=oy+p.y;if(x<-10||x>W+10)continue;
+    const x=ox+p.x,y=oy+p.y;if(x<-OX-10||x>W+10)continue;
     const tw=Math.max(0,Math.sin(time*p.speed+p.phase)),a=tw*tw*.95;
     if(a<.03)continue;
     const s=p.r*(.55+.45*tw);
@@ -348,7 +365,7 @@ function glints(list,ox,oy){
   ctx.restore();
 }
 
-const SB={s:.82,x:1180,y:26,tx:50,ty:40,tw:496,th:26};   // status bar: scale, position, inner track (image px)
+const SB={s:.82,x:1066,y:26,tx:50,ty:40,tw:496,th:26};   // status bar: scale, position, inner track (image px)
 function plate(x,y,i){
   const found=items[i].length>0,age=time-foundAt[i];
   const pop=found&&age<.5?1+.28*Math.sin(Math.PI*age/.5)*(1-age/.5):1;
@@ -426,27 +443,27 @@ function hud(){
   const sb=I.statusbar;
   if(sb&&sb.naturalWidth)ctx.drawImage(sb,SB.x,SB.y,sb.width*SB.s,sb.height*SB.s);
   magicBar(Math.min(scroll/C.total,1));
-  drawSoundIcon();
+  drawSoundIcon();drawFsBtn();
 }
 function text(t,y,s=64,c='#fff'){ctx.textAlign='center';ctx.font='700 '+s+'px '+FONT;ctx.lineWidth=8;ctx.strokeStyle='rgba(60,40,110,.6)';
-  ctx.strokeText(t,W/2,y);ctx.fillStyle=c;ctx.fillText(t,W/2,y);}
+  ctx.strokeText(t,DW/2,y);ctx.fillStyle=c;ctx.fillText(t,DW/2,y);}
 function drawGame(){
   stepSnow();
   if(mode==='end')sh.h=0;   // she simply stays where she stopped
   bg();houses();gameSnow(false);road();
-  O.forEach(o=>{const x=o.x-scroll;if(o.got||x<-100||x>W+100)return;img(o.n,x,o.y+Math.sin(time*2.4+o.x*.01)*8,C.orn);});
-  K.forEach(k=>{const x=k.x-scroll;if(k.got||x<-150||x>W+150)return;
+  O.forEach(o=>{const x=o.x-scroll;if(o.got||x<-OX-100||x>W+100)return;img(o.n,x,o.y+Math.sin(time*2.4+o.x*.01)*8,C.orn);});
+  K.forEach(k=>{const x=k.x-scroll;if(k.got||x<-OX-150||x>W+150)return;
     const near=sh&&sh.bump!==null&&sh.k===k&&sh.bump<.22;
     img(near?'cookie_left':'cookie_base',x+(near?18:0),k.y+Math.sin(time*2.2+k.ph)*10,C.cookie);});
   const behind=sh.mode==='crash'&&sh.t<.45;
-  const gifts=()=>G.forEach(g=>{const x=g.x-scroll;if(x<-300||x>W+300)return;img(g.n,x,BASE+g.drop-g.h/2,C.gift);
+  const gifts=()=>G.forEach(g=>{const x=g.x-scroll;if(x<-OX-300||x>W+300)return;img(g.n,x,BASE+g.drop-g.h/2,C.gift);
     if(debug){const half=g.w*(g.grp?.34:.42);ctx.strokeStyle='#f0f';ctx.strokeRect(x-half,BASE+g.drop-g.h,half*2,g.h-g.drop);}});
   if(mode==='end'||mode==='play'||mode==='ready'||mode==='title'){
     if(behind){sheepPose();gifts();}else{gifts();sheepPose();}}
   if(FIR){const tx=FIRC.x+(C.total-scroll),h=FIRC.h,w=FIR.width*h/FIR.height;   // moves with the road, stops at FIRC.x
     if(tx<W+w)ctx.drawImage(FIR,tx-w/2,BASE+FIRC.drop-h*(1-FIRC.pad),w,h);}
   P.forEach(p=>{ctx.globalAlpha=p.l;ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,10,10);});ctx.globalAlpha=1;
-  ctx.drawImage(I.front,0,0);glints(FRONT_SPARKS,0,0);gameSnow(true);
+  drawFront();glints(FRONT_SPARKS,0,0);gameSnow(true);
   if(mode!=='title')hud();
   if(mode==='title'){text('Iriska and the Bare Tree',430,84);text('Tap or press Space to start',520,44);}
   drawSpeech();
@@ -454,14 +471,29 @@ function drawGame(){
   if(mode==='decorate'){text('Decorating and the selfie come next',470,64);text('Tap to play again',550,40);}
 }
 // ---------- sound on/off icon (also the M key) ----------
-const ICON={x:1770,y:28,k:.85};   // about as tall as the status bar, centred on its row
+const ICON={x:1640,y:28,k:.85};   // about as tall as the status bar, centred on its row
 const iconImg=()=>I[muted?'sound_mute':'sound_on'];
 const onIcon=p=>{const im=iconImg();return !!im&&p.x>=ICON.x&&p.x<=ICON.x+im.width*ICON.k&&p.y>=ICON.y&&p.y<=ICON.y+im.height*ICON.k;};
 function drawSoundIcon(){const im=iconImg();if(im&&im.naturalWidth)ctx.drawImage(im,ICON.x,ICON.y,im.width*ICON.k,im.height*ICON.k);}
+// ---------- fullscreen button (hides the browser bars; shown only where the browser allows it) ----------
+const fsSupported=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled),FSB={x:1772,y:28,w:118,h:82};
+const inFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+const onFs=p=>p.x>=FSB.x&&p.x<=FSB.x+FSB.w&&p.y>=FSB.y&&p.y<=FSB.y+FSB.h;
+async function toggleFs(){const el=document.documentElement;
+  try{if(!inFs()){await (el.requestFullscreen||el.webkitRequestFullscreen).call(el);try{await screen.orientation.lock('landscape');}catch(e){}}
+    else{(document.exitFullscreen||document.webkitExitFullscreen).call(document);try{screen.orientation.unlock();}catch(e){}}}catch(e){console.warn('Fullscreen:',e);}}
+function drawFsBtn(){if(!fsSupported)return;const fs=inFs(),im=I[fs?'fs_exit':'fs_enter'];   // fs_enter.png / fs_exit.png replace the drawn placeholder
+  if(ok(im)){ctx.drawImage(im,FSB.x,FSB.y,FSB.w,FSB.h);return;}
+  ctx.save();const g=ctx.createLinearGradient(0,FSB.y,0,FSB.y+FSB.h);g.addColorStop(0,'#a9ccff');g.addColorStop(1,'#7d9cf0');
+  ctx.fillStyle=g;ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(FSB.x,FSB.y,FSB.w,FSB.h,24);ctx.fill();ctx.stroke();
+  const cx=FSB.x+FSB.w/2,cy=FSB.y+FSB.h/2;ctx.strokeStyle='#ffb347';ctx.lineWidth=6;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
+  if(fs){ctx.moveTo(cx-14,cy-14);ctx.lineTo(cx+14,cy+14);ctx.moveTo(cx+14,cy-14);ctx.lineTo(cx-14,cy+14);}
+  else for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){ctx.moveTo(cx+sx*16,cy+sy*5);ctx.lineTo(cx+sx*16,cy+sy*16);ctx.lineTo(cx+sx*5,cy+sy*16);}
+  ctx.stroke();ctx.restore();}
 // ---------- speech bubble (start hint and the "jump higher" hint) ----------
 const SPEECH={s:.95,tipX:109,tipY:413,cx:295,cy:218,wrap:350,title:46,lh:52,sub:24,gap:14,color:'#7b385e'};
-const MSG={start:{t:"Let's get the decorations together!",s:'Press Space to start & jump'},
-  oops:{t:'Ooops! Seems like I need to jump much higher...',s:'Press Space to jump'}};
+const MSG={start:{t:"Let's get the decorations together!",s:TOUCH?'Tap to start & jump':'Press Space to start & jump'},
+  oops:{t:'Ooops! Seems like I need to jump much higher...',s:TOUCH?'Tap to jump':'Press Space to jump'}};
 const SPB={key:null,a:0,t0:0};
 function wrapText(str,maxW){const out=[];let cur='';for(const w of str.split(' ')){const test=cur?cur+' '+w:w;
   if(ctx.measureText(test).width>maxW&&cur){out.push(cur);cur=w;}else cur=test;}out.push(cur);return out;}
@@ -484,13 +516,13 @@ function drawSpeech(){
 }
 // ---------- falling snow in the game (two depth layers around the sheep; drifts with the road) ----------
 const GFLAKES=Array.from({length:90},()=>{const d=R(0,1);
-  return{x:R(0,W),y:R(0,H),d,r:1.1+d*2.6,vy:26+d*70,sw:R(8,24)*(.4+d),ph:R(0,6.28),f:R(.6,1.4),star:Math.random()<.18,tw:R(1,2.4)};});
+  return{x:R(-OX,W-OX),y:R(0,H),d,r:1.1+d*2.6,vy:26+d*70,sw:R(8,24)*(.4+d),ph:R(0,6.28),f:R(.6,1.4),star:Math.random()<.18,tw:R(1,2.4)};});
 let snowScroll=0,snowV=0;
 function stepSnow(){
   snowV=DT>0?(scroll-snowScroll)/DT:0;snowScroll=scroll;
   for(const f of GFLAKES){f.y+=f.vy*DT;f.x-=snowV*(.08+.3*f.d)*DT;
-    if(f.y>H+10){f.y=-10;f.x=R(0,W);}
-    if(f.x<-40)f.x+=W+80;else if(f.x>W+40)f.x-=W+80;}
+    if(f.y>H+10){f.y=-10;f.x=R(-OX,W-OX);}
+    if(f.x<-OX-40)f.x+=W+80;else if(f.x>W-OX+40)f.x-=W+80;}
 }
 function gameSnow(near){
   ctx.save();
@@ -539,9 +571,9 @@ function finItems(){      // every clickable element: image, centre and what it 
 function hitRect(it){if(it.rect)return it.rect;const im=F[it.img],w=im?im.width:0,h=im?im.height:0;
   return{x:it.cx-w/2,y:it.cy-h/2,w:w+(it.label?it.label.lx-(it.cx+w/2)+it.label.label.length*22:0),h};}
 function drawFinal(){
-  if(finState<2){ctx.fillStyle='#b9c9f2';ctx.fillRect(0,0,W,H);text('Loading...',560,60);return;}
+  if(finState<2){ctx.fillStyle='#b9c9f2';ctx.fillRect(-OX,0,W,H);text('Loading...',560,60);return;}
   const at=(n,cx,cy)=>{const im=F[n];if(im&&im.naturalWidth)ctx.drawImage(im,Math.round(cx-im.width/2),Math.round(cy-im.height/2));};
-  if(F.fin_back)ctx.drawImage(F.fin_back,0,0,W,H);
+  if(F.fin_back)cover(F.fin_back);
   if(F.fin_header)ctx.drawImage(F.fin_header,FL.header.x,FL.header.y);
   ctx.fillStyle=FL.color;ctx.font='400 '+FL.font+'px '+FONT;ctx.textBaseline='middle';ctx.textAlign='left';
   FIN_ROWS.forEach((row,ri)=>{ctx.globalAlpha=items[row.cat].length?1:.45;ctx.fillText(row.label,FL.labelX,FL.rowCY[ri]);});ctx.globalAlpha=1;
@@ -570,7 +602,7 @@ function shareCard(){try{cardCv.toBlob(async b=>{const f=new File([b],'iriska-ca
   catch(e){resMsg='Sharing works when the game is opened from a web server.';}}
 const resItems=()=>RS.btns.map((b,i)=>({...b,act:i===0?downloadCard:i===1?shareCard:()=>startPlay()}));
 function drawResult(){
-  if(F.fin_back)ctx.drawImage(F.fin_back,0,0,W,H);else{ctx.fillStyle='#b9c9f2';ctx.fillRect(0,0,W,H);}
+  if(F.fin_back)cover(F.fin_back);else{ctx.fillStyle='#b9c9f2';ctx.fillRect(-OX,0,W,H);}
   glints(PGL,0,0);
   const age=time-resT0,fr=F.result_frame,ap=RS.ap;
   if(fr){ctx.save();ctx.translate(RS.frame.x+fr.width/2,RS.frame.y+Math.sin(time*1.5)*7+fr.height/2);ctx.rotate(Math.sin(time*1.1)*.012);ctx.translate(-fr.width/2,-fr.height/2);   // the frame floats
@@ -591,7 +623,7 @@ function drawResult(){
 function finHit(p){if(mode==='final'&&finState<2)return null;const list=mode==='final'?finItems():mode==='result'?resItems():[];
   for(let i=list.length-1;i>=0;i--){const r=hitRect(list[i]);if(p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h)return list[i];}return null;}
 // ---------- final message: card, glowing title, text and the "Decorate it!" button ----------
-const END={scale:.75,delay:.9,cardX:(W-1159)/2-30,cardY:80,cardW:1159,cardH:513,
+const END={scale:.75,delay:.9,cardX:(DW-1159)/2-30,cardY:80,cardW:1159,cardH:513,
   btnCX:579,btnCY:473,titleY:194,titleW:456,titleSp:.06,bodyY:316,bodyLH:38,bodyW:730,color:'#33448c'};
 const BODY=['We\u2019ve gathered a whole collection of ornaments,','and now it\u2019s finally time to decorate','our Christmas tree!'];
 const endAge=()=>time-endT0;
@@ -623,14 +655,14 @@ function btnAction(){if(mode==='splash')startPlay();else if(mode==='end')goDecor
 // ---------- splash screen: background, falling snow, Play button ----------
 const BTN={x:936,y:738,w:509,h:147};                       // full-HD position (top-left corner) and size of the button
 const FLAKES=Array.from({length:130},()=>{const d=R(0,1);   // d = depth: small and slow in the distance, bigger and faster in front
-  return{x:R(0,W),y:R(0,H),r:1.2+d*3.2,vy:28+d*85,sw:R(8,26)*(.4+d),ph:R(0,6.28),f:R(.6,1.4),star:Math.random()<.22,tw:R(1,2.4)};});
+  return{x:R(-OX,W-OX),y:R(0,H),r:1.2+d*3.2,vy:28+d*85,sw:R(8,26)*(.4+d),ph:R(0,6.28),f:R(.6,1.4),star:Math.random()<.22,tw:R(1,2.4)};});
 function star4(x,y,s){ctx.beginPath();ctx.moveTo(x,y-s);ctx.lineTo(x+s*.2,y-s*.2);ctx.lineTo(x+s,y);ctx.lineTo(x+s*.2,y+s*.2);
   ctx.lineTo(x,y+s);ctx.lineTo(x-s*.2,y+s*.2);ctx.lineTo(x-s,y);ctx.lineTo(x-s*.2,y-s*.2);ctx.closePath();ctx.fill();}
 function drawSplash(){
-  const sp=I.splash;if(sp&&sp.naturalWidth)ctx.drawImage(sp,0,0,W,H);else{ctx.fillStyle='#8f9bd6';ctx.fillRect(0,0,W,H);}
+  const sp=I.splash;if(ok(I.splash_wide))wide(I.splash_wide);else if(sp&&sp.naturalWidth)cover(sp);else{ctx.fillStyle='#8f9bd6';ctx.fillRect(-OX,0,W,H);}
   ctx.save();
   for(const f of FLAKES){
-    f.y+=f.vy*DT;if(f.y>H+10){f.y=-10;f.x=R(0,W);}
+    f.y+=f.vy*DT;if(f.y>H+10){f.y=-10;f.x=R(-OX,W-OX);}
     const x=f.x+Math.sin(time*f.f+f.ph)*f.sw;
     if(f.star){const tw=.5+.5*Math.sin(time*f.tw+f.ph),s=f.r*(1.3+.9*tw);
       ctx.globalAlpha=.35+.5*tw;ctx.fillStyle='#fff';star4(x,f.y,s);}
@@ -644,13 +676,14 @@ function drawSplash(){
 }
 function startPlay(){loadFinal();btnDown=false;btnHover=false;cv.style.cursor='';build();mode='ready';press=false;fadeIn=.7;}
 function toCv(e){const r=cv.getBoundingClientRect(),s=Math.min(r.width/W,r.height/H);
-  return{x:(e.clientX-r.left-(r.width-W*s)/2)/s,y:(e.clientY-r.top-(r.height-H*s)/2)/s};}
+  return{x:(e.clientX-r.left-(r.width-W*s)/2)/s-OX,y:(e.clientY-r.top-(r.height-H*s)/2)/s};}
 const onBtn=p=>{const b=curBtn();return !!b&&p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;};
-function draw(){
+function drawInner(){
   if(mode==='splash'){drawSplash();return;}
   if(mode==='final')drawFinal();else if(mode==='result')drawResult();else drawGame();
-  if(fadeIn>0){ctx.save();ctx.globalAlpha=Math.min(1,fadeIn/.7);ctx.fillStyle='#f1eeff';ctx.fillRect(0,0,W,H);ctx.restore();fadeIn-=DT;}
+  if(fadeIn>0){ctx.save();ctx.globalAlpha=Math.min(1,fadeIn/.7);ctx.fillStyle='#f1eeff';ctx.fillRect(-OX,0,W,H);ctx.restore();fadeIn-=DT;}
 }
+function draw(){ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(OX,0);try{drawInner();}finally{ctx.restore();}}
 // ---------- loop & input ----------
 function act(){
   if(mode==='splash')return;
@@ -661,7 +694,7 @@ function act(){
   press=true;}
 addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();if(!e.repeat)act();}
   if(e.code==='KeyD')debug=!debug;});
-cv.addEventListener('pointerdown',e=>{if(mode!=='splash'&&mode!=='final'&&mode!=='result'&&onIcon(toCv(e))){muted=!muted;return;}act();});
+cv.addEventListener('pointerdown',e=>{if(mode!=='splash'&&mode!=='final'&&mode!=='result'){const p=toCv(e);if(onIcon(p)){muted=!muted;return;}if(fsSupported&&onFs(p)){toggleFs();return;}}act();});
 cv.addEventListener('pointerdown',e=>{if((mode==='splash'||mode==='end')&&onBtn(toCv(e))){btnDown=true;sfx('button_click');}});
 cv.addEventListener('pointermove',e=>{if(mode!=='splash'&&mode!=='end')return;btnHover=onBtn(toCv(e));cv.style.cursor=btnHover?'pointer':'';});
 cv.addEventListener('pointerup',e=>{if((mode==='splash'||mode==='end')&&btnDown){const ok=onBtn(toCv(e));btnDown=false;if(ok)btnAction();}});
@@ -678,6 +711,7 @@ addEventListener('keydown',e=>{if((mode==='splash'||(mode==='end'&&curBtn()))&&(
 addEventListener('keyup',e=>{if((mode==='splash'||mode==='end')&&btnDown&&(e.code==='Space'||e.code==='Enter')){btnDown=false;btnAction();}});
 
 await finishPre();
+gameLoaded=true;rotCheck();
 build();let prev=performance.now();
-(function loop(t){const dt=Math.min((t-prev)/1000,.033);prev=t;DT=dt;try{update(dt);draw();}catch(e){console.error(e);}requestAnimationFrame(loop);})(prev);
+(function loop(t){if(paused){prev=t;requestAnimationFrame(loop);return;}const dt=Math.min((t-prev)/1000,.033);prev=t;DT=dt;try{update(dt);draw();}catch(e){console.error(e);}requestAnimationFrame(loop);})(prev);
 </script></body></html>
