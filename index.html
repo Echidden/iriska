@@ -508,7 +508,7 @@ const FIN_CHECKS=[{key:'snow',label:'Snowflakes',x:220,lx:290},{key:'greet',labe
 const FL={header:{x:125,y:42},labelX:165,rowCY:[372,505,635,765],colCX:[455,605,752],cancelCX:880,cancelDY:-5,chkCY:972,
   card:{x:1043,y:80,s:792/1200},border:{x:1020,y:57,cutY:420,cut:15},    // border is 838x853: a 15px band is cut out so the opening is square (792x792)
   photo:{cx:1438,cy:942},sound:{cx:1677,cy:972},info:{cx:1802,cy:972},color:'#3346b1',font:46};
-const FIN_LAYERS=['fc_base','fire','gift','light','star','fc_snow','fc_iris','fc_hny'];   // bottom to top
+const FIN_LAYERS=['fc_base','star','light','gift','fire','fc_snow','fc_hny','fc_iris'];   // bottom to top: base, topper, garland, gifts, fireworks, snowflakes, greeting, Iriska
 const FIN_NAMES=['result_frame','result_download','result_share','result_repeat','result_iris','fin_header','fin_border','fin_btn_cancel','fin_checkbox_0','fin_checkbox_1','fin_sound_0','fin_sound_1','fin_info','fin_photo_0','fin_photo_1','fc_base','fc_snow','fc_iris','fc_hny',
   ...['star','light','fire','gift'].flatMap(k=>[1,2,3].flatMap(i=>['fc_'+k+i,'fin_btn_'+k+i+'_0','fin_btn_'+k+i+'_1']))];
 const INFO_TEXT={title:'About this card',lines:[   // <- edit freely
@@ -559,15 +559,9 @@ function drawFinal(){
 // ---- final-final screen: floating frame with the card, Download / Share / Repeat, Iriska with a wish ----
 const RS={frame:{x:316,y:134},ap:{x:41,y:34,w:557,h:566},                      // frame position; aperture (transparent window) inside result_frame.png
   btns:[{img:'result_download',cx:1064,cy:209},{img:'result_share',cx:1062,cy:345},{img:'result_repeat',cx:1062,cy:481}],
-  sheep:{cx:1210,bottom:993},bub:{s:.67,tipX:1300,tipY:515,cx:295,cy:218,wrap:250,font:36,color:'#a4202c'},text:'Going to be magnificent all year long',exportK:2};
-function makeCard(){      // card art (1200x1200) for the screen, and the PNG for download/share: card inside the frame, at 2x the frame size
-  const art=document.createElement('canvas');art.width=art.height=1200;cardLayers(art.getContext('2d'));cardArt=art;
-  const fr=F.result_frame,ap=RS.ap,k=RS.exportK,c=document.createElement('canvas');
-  if(fr){c.width=fr.width*k;c.height=fr.height*k;const g=c.getContext('2d'),cs=Math.max(ap.w,ap.h)*k;
-    g.save();g.beginPath();g.rect(ap.x*k,ap.y*k,ap.w*k,ap.h*k);g.clip();g.drawImage(art,(ap.x+ap.w/2)*k-cs/2,(ap.y+ap.h/2)*k-cs/2,cs,cs);g.restore();
-    g.drawImage(fr,0,0,c.width,c.height);}
-  else{c.width=c.height=1200;c.getContext('2d').drawImage(art,0,0);}
-  cardCv=c;resMsg='';}
+  sheep:{cx:1210,bottom:993},bub:{s:.67,tipX:1300,tipY:515,cx:295,cy:218,wrap:250,font:36,color:'#a4202c'},text:['Going to be magnificent','all year long'],textDY:14};
+function makeCard(){      // card art 1200x1200: shown inside the frame on screen, and downloaded / shared as is (no frame)
+  const art=document.createElement('canvas');art.width=art.height=1200;cardLayers(art.getContext('2d'));cardArt=art;cardCv=art;resMsg='';}
 function downloadCard(){try{cardCv.toBlob(b=>{if(!b){resMsg='Could not create the image.';return;}const a=document.createElement('a');a.href=URL.createObjectURL(b);
   a.download='iriska-christmas-card.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);});}
   catch(e){resMsg='Saving works when the game is opened from a web server.';}}
@@ -585,12 +579,12 @@ function drawResult(){
   for(const it of resItems()){const im=F[it.img];if(!im)continue;const a=Math.min(1,Math.max(0,(age-.2-RS.btns.indexOf(RS.btns.find(b=>b.img===it.img))*.12)/.3));
     ctx.globalAlpha=a;ctx.drawImage(im,Math.round(it.cx-im.width/2),Math.round(it.cy-im.height/2));ctx.globalAlpha=1;}
   const sh=F.result_iris,q=breath();
-  if(sh){ctx.save();ctx.translate(RS.sheep.cx,RS.sheep.bottom);ctx.scale(1-.008*q,1+.018*q);ctx.drawImage(sh,-sh.width/2,-sh.height);ctx.restore();}      // she breathes
+  if(sh){ctx.save();ctx.translate(RS.sheep.cx,RS.sheep.bottom);ctx.scale(1-.0045*q,1+.01*q);ctx.drawImage(sh,-sh.width/2,-sh.height);ctx.restore();}      // she breathes
   const u=Math.min(1,Math.max(0,(age-.6)/.4)),bi=I.speech;
-  if(u>0&&bi){const B=RS.bub,sc=.6+.4*back(u);ctx.save();ctx.globalAlpha=Math.min(1,u*2);ctx.translate(B.tipX,B.tipY-(sh?sh.height*.018*q:0));ctx.scale(sc,sc);
+  if(u>0&&bi){const B=RS.bub,sc=.6+.4*back(u);ctx.save();ctx.globalAlpha=Math.min(1,u*2);ctx.translate(B.tipX,B.tipY-(sh?sh.height*.01*q:0));ctx.scale(sc,sc);
     ctx.drawImage(bi,-SPEECH.tipX*B.s,-SPEECH.tipY*B.s,bi.width*B.s,bi.height*B.s);
     ctx.fillStyle=B.color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='400 '+B.font+'px '+FONT;
-    const lines=wrapText(RS.text,B.wrap),cx=(B.cx-SPEECH.tipX)*B.s,cy=(B.cy-SPEECH.tipY)*B.s;
+    const lines=RS.text,cx=(B.cx-SPEECH.tipX)*B.s,cy=(B.cy-SPEECH.tipY)*B.s+RS.textDY;
     lines.forEach((l,i)=>ctx.fillText(l,cx,cy+(i-(lines.length-1)/2)*B.font*1.2));ctx.restore();}
   if(resMsg){ctx.fillStyle=FL.color;ctx.textAlign='center';ctx.font='700 24px Arial, sans-serif';ctx.fillText(resMsg,640,905);}
 }
